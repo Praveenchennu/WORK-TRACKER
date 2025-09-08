@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Worker Info</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="page-container">
+    <div class="heading-box">
+      <h2>Workers Management</h2>
+    </div>
+
+    <div class="card">
+
+      <!-- Add worker -->
+      <h3>Add / Edit Worker</h3>
+      <div class="row">
+        <input id="newName" type="text" placeholder="Worker name" />
+        <input id="newPhoto" type="file" accept="image/*" />
+        <button id="addWorkerBtn" class="btn green">Add Worker</button>
+      </div>
+
+      <!-- Workers list & search -->
+      <h3>Saved Workers</h3>
+      <div class="row">
+        <input id="searchWorker" type="search" placeholder="Search by name" />
+        <button id="searchBtn" class="btn blue">Search</button>
+        <button id="showAllBtn" class="btn gray">Show All</button>
+      </div>
+
+      <div id="workersList" class="workers-list"></div>
+
+      <hr />
+
+      <!-- Add attendance -->
+      <h3>Mark Attendance / Add Record</h3>
+      <div class="row">
+        <select id="attWorkerSelect"></select>
+        <input id="attDate" type="date" />
+        <select id="attUnder"></select>
+        <input id="attAdvance" type="number" placeholder="Advance (0 - 500000)" min="0" max="500000" step="1" />
+        <button id="addRecordBtn" class="btn purple">Add Record</button>
+      </div>
+
+      <!-- Selected worker history -->
+      <h3>Worker History</h3>
+      <div class="row">
+        <label style="min-width:110px">Selected:</label>
+        <span id="selectedWorkerName">None</span>
+        <button id="clearRecordsBtn" class="btn remove">Clear All Records</button>
+      </div>
+
+      <div id="historyContainer" class="history"></div>
+
+    </div>
+  </div>
+
+  <script src="workers.js"></script>
+</body>
+</html>

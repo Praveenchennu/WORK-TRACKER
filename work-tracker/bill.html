@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Bill Numbers</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="page-container">
+    <div class="heading-box">
+      <h2>CH.Srihari Garu Boys & Bills Report</h2>
+    </div>
+
+    <div class="card">
+
+      <label for="date">Select Date:</label>
+      <input type="date" id="date" />
+
+      <div class="boss-select">
+        <!-- Put boss numbers WITHOUT + sign (international format) -->
+        <label><input type="radio" name="boss" value="919640434347" checked> CH.SRIHARI</label>
+        <label><input type="radio" name="boss" value="919989877919"> CH.PRAVEEN</label>
+      </div>
+
+      <div id="billsContainer"></div>
+      <div class="buttons-row">
+        <button id="addBill" class="btn green">+ Add Bill</button>
+      </div>
+
+      <div id="siteCancelContainer"></div>
+      <div class="buttons-row">
+        <button id="addSite" class="btn green">+ Add Site Cancel</button>
+      </div>
+
+      <div class="buttons-row">
+        <button id="sendWA" class="btn whatsapp">Send to WhatsApp</button>
+        <button id="copyMsg" class="btn blue">Copy Message</button>
+      </div>
+
+      <h3>Preview</h3>
+      <textarea id="preview" readonly placeholder="Your message will appear here..."></textarea>
+
+    </div>
+  </div>
+
+  <script src="bill.js"></script>
+</body>
+</html>

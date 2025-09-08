@@ -1,0 +1,90 @@
+/* Shared layout and colors */
+:root {
+  --red: #e11d1d;
+  --blue: #0b79d0;
+  --green: #22c55e;
+  --purple: #9b59b6;
+  --gray: #f3f4f6;
+  --card-bg: #ffffff;
+  --muted: #64748b;
+}
+
+/* Page wrappers */
+body {
+  margin: 0;
+  font-family: "Segoe UI", Roboto, Arial, sans-serif;
+  background: linear-gradient(135deg,#dff6f0,#cfe7fb);
+  color: #0b1220;
+}
+.main-container, .page-container {
+  max-width: 980px;
+  margin: 18px auto;
+  padding: 8px;
+}
+
+/* Heading boxes */
+.heading-box {
+  background: var(--red);
+  color: white;
+  padding: 18px;
+  border-radius: 10px;
+  text-align: center;
+  margin-bottom: 14px;
+}
+.heading-box h1 { margin: 0; font-size: 32px; }
+.heading-box h2 { margin: 0; font-size: 20px; }
+
+/* Centered buttons on main page */
+.center-row { text-align: center; margin-top: 24px; }
+.big-btn { padding: 18px 34px; font-size: 18px; border-radius: 12px; border: none; cursor: pointer; margin: 8px; font-weight: 700; }
+.big-btn.blue { background: var(--blue); color: white; }
+.big-btn.green { background: var(--green); color: white; }
+
+/* Card */
+.card {
+  background: var(--card-bg);
+  padding: 16px;
+  border-radius: 12px;
+  box-shadow: 0 8px 20px rgba(2,6,23,0.12);
+}
+
+/* Buttons and controls */
+.btn { padding: 8px 12px; border-radius: 8px; border: none; cursor: pointer; font-weight:700; }
+.btn.green { background: var(--green); color: #fff; }
+.btn.blue { background: var(--blue); color: #fff; }
+.btn.purple { background: var(--purple); color: #fff; }
+.btn.gray { background: #94a3b8; color: #fff; }
+.btn.whatsapp { background: #25d366; color: #fff; }
+.btn.remove { background: #ef4444; color: #fff; }
+
+/* Form rows */
+.row { display:flex; gap:8px; align-items:center; margin-bottom:12px; flex-wrap:wrap; }
+input[type="text"], input[type="number"], input[type="date"], input[type="search"], select, textarea {
+  padding: 8px; border-radius: 8px; border: 1px solid #cbd5e1; font-size:14px;
+}
+
+/* Lists */
+.workers-list { display:flex; flex-direction:column; gap:8px; margin-bottom:10px; max-height:300px; overflow:auto; padding:4px; }
+.worker-item {
+  display:flex; gap:10px; align-items:center; padding:8px; border-radius:8px; background:#fbfdff; border:1px solid #e6eef6;
+}
+.worker-item img { width:44px; height:44px; border-radius:50%; object-fit:cover; border:1px solid #ddd; }
+.worker-item .name { font-weight:700; margin-right:auto; }
+
+/* history table */
+.history table { width:100%; border-collapse:collapse; margin-top:10px; }
+.history th, .history td { border:1px solid #e6eef6; padding:8px; text-align:left; }
+.history th { background:#f8fafc; }
+
+/* preview area in bill page */
+#preview { width:100%; min-height:150px; padding:12px; border-radius:8px; border:1px solid #d1d5db; margin-top:10px; font-family:monospace; white-space:pre-wrap; }
+
+/* small boss select layout */
+.boss-select { margin:10px 0; display:flex; gap:12px; align-items:center; }
+.buttons-row { margin-top:12px; display:flex; gap:10px; flex-wrap:wrap; }
+
+/* responsiveness */
+@media (max-width:720px) {
+  .row { flex-direction:column; align-items:stretch; }
+  .worker-item { flex-direction:row; align-items:center; }
+}
