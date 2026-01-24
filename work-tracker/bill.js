@@ -9,6 +9,24 @@ document.addEventListener('DOMContentLoaded', () => {
   const copyMsg = document.getElementById('copyMsg');
   const preview = document.getElementById('preview');
 
+  function showSuccessTick() {
+    const overlay = document.createElement('div');
+    overlay.className = 'success-overlay';
+    overlay.innerHTML = `
+      <div class="tick-container">
+        <svg viewBox="0 0 100 100">
+          <path d="M20 50 L45 75 L80 30" />
+        </svg>
+      </div>
+    `;
+    document.body.appendChild(overlay);
+    setTimeout(() => {
+      overlay.style.opacity = '0';
+      overlay.style.transition = 'opacity 0.3s';
+      setTimeout(() => overlay.remove(), 300);
+    }, 1500);
+  }
+
   // default date
   (function setToday(){
     const t = new Date();
@@ -109,11 +127,11 @@ document.addEventListener('DOMContentLoaded', () => {
     updatePreview();
     try {
       await navigator.clipboard.writeText(preview.value);
-      alert('Message copied to clipboard.');
+      showSuccessTick();
     } catch {
       preview.select();
       document.execCommand('copy');
-      alert('Message copied (fallback).');
+      showSuccessTick();
     }
   });
 

@@ -1,11 +1,13 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
   <meta charset="utf-8" />
   <title>Bill Numbers</title>
   <meta name="viewport" content="width=device-width,initial-scale=1" />
   <link rel="stylesheet" href="style.css">
 </head>
+
 <body>
   <div class="page-container">
     <div class="heading-box">
@@ -24,13 +26,11 @@
       </div>
 
       <div id="billsContainer"></div>
-      <div class="buttons-row">
-        <button id="addBill" class="btn green">+ Add Bill</button>
-      </div>
-
       <div id="siteCancelContainer"></div>
-      <div class="buttons-row">
-        <button id="addSite" class="btn green">+ Add Site Cancel</button>
+
+      <div class="buttons-row" style="flex-direction: row; gap: 15px; margin-bottom: 20px;">
+        <button id="addBill" class="btn green" style="flex: 1;">+ Add Bill</button>
+        <button id="addSite" class="btn green" style="flex: 1;">+ Add Site Cancel</button>
       </div>
 
       <div class="buttons-row">
@@ -46,4 +46,5 @@
 
   <script src="bill.js"></script>
 </body>
+
 </html>

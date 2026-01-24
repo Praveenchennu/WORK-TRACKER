@@ -4,22 +4,32 @@ document.addEventListener('DOMContentLoaded', () => {
   const BOSS_NUMBER = '919989877819'; // Fixed boss number
 
   const newName = document.getElementById('newName');
-  const newPhoto = document.getElementById('newPhoto');
   const addWorkerBtn = document.getElementById('addWorkerBtn');
+  const photoUpdater = document.getElementById('photoUpdater');
   const workersList = document.getElementById('workersList');
-  const searchWorker = document.getElementById('searchWorker');
-  const searchBtn = document.getElementById('searchBtn');
-  const showAllBtn = document.getElementById('showAllBtn');
-
-  const attWorkerSelect = document.getElementById('attWorkerSelect');
-  const attDate = document.getElementById('attDate');
-  const attUnder = document.getElementById('attUnder');
-  const attAdvance = document.getElementById('attAdvance');
-  const addRecordBtn = document.getElementById('addRecordBtn');
-
   const selectedWorkerName = document.getElementById('selectedWorkerName');
   const historyContainer = document.getElementById('historyContainer');
+  const historySummary = document.getElementById('historySummary');
+  const historyTotalAmt = document.getElementById('historyTotalAmt');
+  const historyAdvance = document.getElementById('historyAdvance');
+  const historyNetPayable = document.getElementById('historyNetPayable');
+  const whatsappShareBtn = document.getElementById('whatsappShareBtn');
   const clearRecordsBtn = document.getElementById('clearRecordsBtn');
+
+  let updatingWorkerId = null;
+
+  // Weekly Sheet Elements
+  const weeklySheetModal = document.getElementById('weeklySheetModal');
+  const closeSheetBtn = document.getElementById('closeSheetBtn');
+  const sheetWorkerName = document.getElementById('sheetWorkerName');
+  const currentWeekRange = document.getElementById('currentWeekRange');
+  const prevWeekBtn = document.getElementById('prevWeek');
+  const nextWeekBtn = document.getElementById('nextWeek');
+  const weeklyDaysContainer = document.getElementById('weeklyDaysContainer');
+  const saveSheetBtn = document.getElementById('saveSheetBtn');
+
+  const DAY_RATE = 700;
+  let currentMonday = getMonday(new Date());
 
   let workers = JSON.parse(localStorage.getItem(WK_KEY) || '[]');
   let attendance = JSON.parse(localStorage.getItem(AT_KEY) || '[]');
@@ -30,41 +40,51 @@ document.addEventListener('DOMContentLoaded', () => {
     localStorage.setItem(AT_KEY, JSON.stringify(attendance));
   }
 
-  (function setToday() {
-    const t = new Date();
-    const p = n => String(n).padStart(2, '0');
-    attDate.value = `${t.getFullYear()}-${p(t.getMonth() + 1)}-${p(t.getDate())}`;
-  })();
-
-  (function fillUnder() {
-    for (let i = 0; i <= 50; i++) {
-      const o = document.createElement('option');
-      o.value = i;
-      o.textContent = i;
-      attUnder.appendChild(o);
-    }
-  })();
+  function showSuccessTick() {
+    const overlay = document.createElement('div');
+    overlay.className = 'success-overlay';
+    overlay.innerHTML = `
+      <div class="tick-container">
+        <svg viewBox="0 0 100 100">
+          <path d="M20 50 L45 75 L80 30" />
+        </svg>
+      </div>
+    `;
+    document.body.appendChild(overlay);
+    setTimeout(() => {
+      overlay.style.opacity = '0';
+      overlay.style.transition = 'opacity 0.3s';
+      setTimeout(() => overlay.remove(), 300);
+    }, 1500);
+  }
 
   function renderWorkers(list = workers) {
     workersList.innerHTML = '';
-    attWorkerSelect.innerHTML = '<option value="">-- Select Worker --</option>';
     list.forEach(w => {
       const item = document.createElement('div');
       item.className = 'worker-item';
 
       const img = document.createElement('img');
       img.src = w.photo || defaultAvatar(w.name);
+      img.style.cursor = 'pointer';
+      img.title = 'Click to change photo';
+      
+      img.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        updatingWorkerId = w.id;
+        photoUpdater.click();
+      });
 
       const nameSpan = document.createElement('div');
       nameSpan.className = 'name';
       nameSpan.textContent = w.name;
 
-      // NEW: Show history + send WhatsApp message when clicking a worker name
+      // CLICK WORKER NAME -> OPEN WEEKLY SHEET
       nameSpan.addEventListener('click', () => {
         selectedWorkerId = w.id;
         selectedWorkerName.textContent = w.name;
         renderHistory();
-        sendWhatsAppSummary(w.id);
+        openWeeklySheet(w.id);
       });
 
       const editBtn = document.createElement('button');
@@ -85,26 +105,20 @@ document.addEventListener('DOMContentLoaded', () => {
       delBtn.textContent = 'Delete';
       delBtn.addEventListener('click', (ev) => {
         ev.stopPropagation();
-        if (!confirm('Delete worker and all their records?')) return;
         workers = workers.filter(x => x.id !== w.id);
         attendance = attendance.filter(a => a.workerId !== w.id);
         if (selectedWorkerId === w.id) selectedWorkerId = null;
         saveAll();
         renderWorkers();
-        renderHistory();
+        showSuccessTick();
       });
-
+ 
       item.appendChild(img);
       item.appendChild(nameSpan);
       item.appendChild(editBtn);
       item.appendChild(delBtn);
-
+ 
       workersList.appendChild(item);
-
-      const opt = document.createElement('option');
-      opt.value = w.id;
-      opt.textContent = w.name;
-      attWorkerSelect.appendChild(opt);
     });
   }
 
@@ -117,112 +131,146 @@ document.addEventListener('DOMContentLoaded', () => {
   addWorkerBtn.addEventListener('click', () => {
     const name = (newName.value || '').trim();
     if (!name) {
-      alert('Enter worker name');
+      // Just return if no name, user said no popups
       return;
     }
     let existing = workers.find(w => w.name.toLowerCase() === name.toLowerCase());
-    const file = newPhoto.files[0];
-    if (file) {
+    if (existing) {
+      // No alert, as per instruction to remove popups
+    } else {
+      workers.push({ id: String(Date.now()) + Math.random().toString(36).substr(2, 5), name, photo: null });
+      saveAll();
+      newName.value = '';
+      renderWorkers();
+      showSuccessTick();
+    }
+  });
+
+  photoUpdater.addEventListener('change', (ev) => {
+    const file = ev.target.files[0];
+    if (file && updatingWorkerId) {
       const reader = new FileReader();
       reader.onload = (e) => {
-        if (existing) {
-          existing.photo = e.target.result;
-        } else {
-          workers.push({ id: String(Date.now()) + Math.random().toString(36).substr(2, 5), name, photo: e.target.result });
+        const w = workers.find(x => x.id === updatingWorkerId);
+        if (w) {
+          w.photo = e.target.result;
+          saveAll();
+          renderWorkers();
         }
-        saveAll();
-        newName.value = '';
-        newPhoto.value = '';
-        renderWorkers();
-        alert('Worker saved.');
       };
       reader.readAsDataURL(file);
-    } else {
-      if (existing) {
-        alert('Worker already exists. To update photo, choose a file and click Add Worker.');
-      } else {
-        workers.push({ id: String(Date.now()) + Math.random().toString(36).substr(2, 5), name, photo: null });
-        saveAll();
-        newName.value = '';
-        renderWorkers();
-        alert('Worker added.');
-      }
     }
+    photoUpdater.value = '';
+    updatingWorkerId = null;
   });
 
-  searchBtn.addEventListener('click', () => {
-    const q = (searchWorker.value || '').trim().toLowerCase();
-    if (!q) {
-      renderWorkers();
-      return;
-    }
-    const filtered = workers.filter(w => w.name.toLowerCase().includes(q));
-    renderWorkers(filtered);
-  });
-
-  showAllBtn.addEventListener('click', () => {
-    searchWorker.value = '';
-    renderWorkers();
-  });
-
-  function sendWhatsAppSummary(workerId) {
-    const w = workers.find(x => x.id === workerId);
-    if (!w) return;
-
-    const rows = attendance.filter(a => a.workerId === workerId).sort((a, b) => a.date.localeCompare(b.date));
-
-    let totalDays = rows.length;
-    let totalUnder = 0;
-    let totalAdvance = 0;
-
-    const lines = [];
-    lines.push(`Name: ${w.name}`);
-    lines.push('--- Attendance History ---');
-
-    rows.forEach(r => {
-      totalUnder += Number(r.under);
-      totalAdvance += Number(r.advance);
-      const d = new Date(r.date);
-      const pad = n => String(n).padStart(2, '0');
-      const formattedDate = `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()}`;
-      lines.push(`Date: ${formattedDate} | Workers under: ${r.under} | Advance: ${r.advance}`);
-    });
-
-    lines.push('--------------------------');
-    lines.push(`Total days: ${totalDays}`);
-    lines.push(`Total workers (sum): ${totalUnder}`);
-    lines.push(`Total advance: ${totalAdvance}`);
-
-    const message = encodeURIComponent(lines.join('\n'));
-    const url = `https://wa.me/${BOSS_NUMBER}?text=${message}`;
-    window.open(url, '_blank');
+  function getMonday(d) {
+    d = new Date(d);
+    const day = d.getDay();
+    const diff = d.getDate() - day + (day === 0 ? -6 : 1);
+    return new Date(d.setDate(diff));
   }
 
-  addRecordBtn.addEventListener('click', () => {
-    const workerId = attWorkerSelect.value;
-    if (!workerId) {
-      alert('Select a worker from dropdown');
-      return;
-    }
-    const date = attDate.value;
-    if (!date) {
-      alert('Select a date');
-      return;
-    }
-    const under = attUnder.value;
-    const advance = attAdvance.value || '0';
+  function formatDate(d) {
+    const pad = n => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  }
 
-    const existing = attendance.find(a => a.workerId === workerId && a.date === date);
-    if (existing) {
-      existing.under = under;
-      existing.advance = advance;
-      alert('Record updated for this date.');
-    } else {
-      attendance.push({ id: String(Date.now()) + Math.random().toString(36).substr(2, 5), workerId, date, under, advance });
-      alert('Record added.');
+  function openWeeklySheet(workerId) {
+    const w = workers.find(x => x.id === workerId);
+    if (!w) return;
+    selectedWorkerId = workerId;
+    sheetWorkerName.textContent = w.name;
+    renderWeeklyDays();
+    weeklySheetModal.style.display = 'flex';
+  }
+
+  function renderWeeklyDays() {
+    weeklyDaysContainer.innerHTML = '';
+    const monday = new Date(currentMonday);
+    const days = [];
+    const weekStart = new Date(monday);
+    const weekEnd = new Date(monday);
+    weekEnd.setDate(weekEnd.getDate() + 6);
+    
+    const pad = n => String(n).padStart(2, '0');
+    currentWeekRange.textContent = `${pad(weekStart.getDate())}/${pad(weekStart.getMonth()+1)} - ${pad(weekEnd.getDate())}/${pad(weekEnd.getMonth()+1)}`;
+
+    for (let i = 0; i < 7; i++) {
+        const d = new Date(monday);
+        d.setDate(d.getDate() + i);
+        const dStr = formatDate(d);
+        const record = attendance.find(a => a.workerId === selectedWorkerId && a.date === dStr);
+        
+        const tr = document.createElement('tr');
+        const dayName = d.toLocaleDateString('en-US', { weekday: 'short' });
+        
+        tr.innerHTML = `
+          <td><input type="checkbox" class="day-check" ${record ? 'checked' : ''} data-date="${dStr}"></td>
+          <td>
+            <span class="day-label">${dayName}</span>
+            <span class="day-date">${pad(d.getDate())}/${pad(d.getMonth()+1)}</span>
+          </td>
+          <td><input type="number" class="day-under" value="${record ? record.under : 1}" min="1"></td>
+          <td class="day-amt">${record ? (record.under * DAY_RATE) : 0}</td>
+        `;
+        
+        const check = tr.querySelector('.day-check');
+        const underInput = tr.querySelector('.day-under');
+        const amtCell = tr.querySelector('.day-amt');
+
+        const updateRow = () => {
+          if (check.checked) {
+            const val = parseInt(underInput.value) || 1;
+            amtCell.textContent = val * DAY_RATE;
+          } else {
+            amtCell.textContent = 0;
+          }
+        };
+
+        check.addEventListener('change', updateRow);
+        underInput.addEventListener('input', updateRow);
+        
+        weeklyDaysContainer.appendChild(tr);
     }
+  }
+
+  closeSheetBtn.addEventListener('click', () => {
+    weeklySheetModal.style.display = 'none';
+  });
+
+  prevWeekBtn.addEventListener('click', () => {
+    currentMonday.setDate(currentMonday.getDate() - 7);
+    renderWeeklyDays();
+  });
+
+  nextWeekBtn.addEventListener('click', () => {
+    currentMonday.setDate(currentMonday.getDate() + 7);
+    renderWeeklyDays();
+  });
+
+  saveSheetBtn.addEventListener('click', () => {
+    const rows = weeklyDaysContainer.querySelectorAll('tr');
+    rows.forEach(tr => {
+      const date = tr.querySelector('.day-check').dataset.date;
+      const isPresent = tr.querySelector('.day-check').checked;
+      const under = tr.querySelector('.day-under').value;
+      
+      attendance = attendance.filter(a => !(a.workerId === selectedWorkerId && a.date === date));
+      if (isPresent) {
+        attendance.push({
+          id: String(Date.now()) + Math.random().toString(36).substr(2, 5),
+          workerId: selectedWorkerId,
+          date,
+          under,
+          advance: 0 // Weekly advance is handled separately in the total if needed, but per row we set 0 for simplicity
+        });
+      }
+    });
     saveAll();
     renderHistory();
+    weeklySheetModal.style.display = 'none';
+    showSuccessTick();
   });
 
   function renderHistory() {
@@ -237,9 +285,10 @@ document.addEventListener('DOMContentLoaded', () => {
       return;
     }
 
-    const rows = attendance.filter(a => a.workerId === selectedWorkerId).sort((a, b) => b.date.localeCompare(a.date));
+    const rows = attendance.filter(a => a.workerId === selectedWorkerId).sort((a, b) => a.date.localeCompare(b.date));
     if (rows.length === 0) {
       historyContainer.innerHTML = '<i>No records yet.</i>';
+      historySummary.style.display = 'none';
       return;
     }
 
@@ -248,11 +297,12 @@ document.addEventListener('DOMContentLoaded', () => {
       <tr>
         <th>Date</th>
         <th>Workers under</th>
-        <th>Advance</th>
       </tr>
     `;
 
+    let totalAmt = 0;
     rows.forEach(r => {
+      totalAmt += (parseInt(r.under) || 0) * DAY_RATE;
       const tr = document.createElement('tr');
       const d = new Date(r.date);
       const pad = n => String(n).padStart(2, '0');
@@ -260,20 +310,87 @@ document.addEventListener('DOMContentLoaded', () => {
       tr.innerHTML = `
         <td>${formattedDate}</td>
         <td>${r.under}</td>
-        <td>${r.advance}</td>
       `;
       table.appendChild(tr);
     });
 
     historyContainer.appendChild(table);
+    
+    // Update summary
+    historyTotalAmt.textContent = totalAmt;
+    calculateHistoryTotals();
+    historySummary.style.display = 'block';
   }
 
-  clearRecordsBtn.addEventListener('click', () => {
-    if (confirm('Are you sure you want to delete all attendance records?')) {
-      attendance = [];
-      saveAll();
-      renderHistory();
+  function calculateHistoryTotals() {
+    const total = parseInt(historyTotalAmt.textContent) || 0;
+    const adv = parseInt(historyAdvance.value) || 0;
+    historyNetPayable.textContent = total - adv;
+  }
+
+  historyAdvance.addEventListener('input', calculateHistoryTotals);
+
+  whatsappShareBtn.addEventListener('click', () => {
+    const w = workers.find(x => x.id === selectedWorkerId);
+    if (!w) return;
+
+    const sortedRows = attendance.filter(a => a.workerId === selectedWorkerId).sort((a, b) => a.date.localeCompare(b.date));
+    if (sortedRows.length === 0) return;
+
+    const pad = n => String(n).padStart(2, '0');
+    const fmt = d => `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()}`;
+    
+    const total = parseInt(historyTotalAmt.textContent) || 0;
+    const adv = parseInt(historyAdvance.value) || 0;
+    const net = total - adv;
+
+    let totalWorkersCount = 0;
+    sortedRows.forEach(r => totalWorkersCount += (parseInt(r.under) || 0));
+
+    // ULTRA-NARROW BOX (26 chars internal, 28 total)
+    const LINE = '+--------------------------+';
+    const SLINE = '+----------+---------------+';
+    
+    let msg = '```\n'; // Open monospace
+    msg += LINE + '\n';
+    msg += `| ${w.name.toUpperCase().padEnd(24, ' ')} |\n`;
+    msg += LINE + '\n';
+    msg += '| Date     | W    = Amount |\n';
+    msg += SLINE + '\n';
+
+    sortedRows.forEach(r => {
+      const dRaw = new Date(r.date);
+      const pad2 = n => String(n).padStart(2, '0');
+      const dStr = `${pad2(dRaw.getDate())}/${pad2(dRaw.getMonth() + 1)}/${String(dRaw.getFullYear()).slice(-2)}`;
+      const count = String(r.under).padStart(2, ' ');
+      const amt = String(parseInt(r.under) * 700).padStart(7, ' ');
+      
+      // | 19/01/26 | 2    =  1400  |
+      msg += `| ${dStr} | ${count}   = ${amt} |\n`;
+    });
+
+    msg += SLINE + '\n';
+    
+    // | TOTAL:       8     =     5600 |
+    msg += `| TOTAL:  ${String(totalWorkersCount).padEnd(2, ' ')}   = ${String(total).padStart(7, ' ')} |\n`;
+    if (adv > 0) {
+      msg += `| ADVANCE      = ${String(adv).padStart(7, ' ')} |\n`;
     }
+    msg += LINE + '\n';
+    msg += `| *NET PAYABLE = ${String(net).padStart(7, ' ')} |\n`;
+    msg += LINE + '\n';
+    msg += '```\n\n'; // Close monospace
+    msg += 'ANY PROBLEM CONTACT(SRIHARI) : 9392222949';
+
+    const whatsappUrl = `https://api.whatsapp.com/send?text=${encodeURIComponent(msg)}`;
+    window.open(whatsappUrl, '_blank');
+  });
+
+  clearRecordsBtn.addEventListener('click', () => {
+    attendance = [];
+    saveAll();
+    renderHistory();
+    showSuccessTick();
   });
 
   renderWorkers();
